@@ -104,7 +104,7 @@
 
   function parsePaper(p) {
     var body = cleanRaw(p.body);
-    var f = { authors: "", venue: "", year: "", status: "", page: "", pdf: "", desc: [] };
+    var f = { authors: "", venue: "", year: "", status: "", page: "", pdf: "", paper: "", code: "", video: "", desc: [] };
     body.split("\n").forEach(function (line) {
       if (!line.trim()) return;
       var m = line.match(/^\s*([^：:]{1,20})\s*[:：]\s*(.*)$/);
@@ -115,12 +115,16 @@
         if (/^(期刊|会议|论坛|发表|venue|conference|journal|forum)/i.test(key)) { f.venue = val; return; }
         if (/^(年份|年|year)/i.test(key)) { f.year = val; return; }
         if (/^(状态|status)/i.test(key)) { f.status = val; return; }
+        if (/^(paper|论文链接|论文页面)/i.test(key)) { f.paper = val; return; }
+        if (/^(code|代码|源码|github)/i.test(key)) { f.code = val; return; }
+        if (/^(video|视频|演示|demo)/i.test(key)) { f.video = val; return; }
         if (/^(pdf|全文)/i.test(key)) { f.pdf = val; return; }
         if (/^(出版页面|页面|出版|官网|page|url|链接|link)/i.test(key)) { f.page = val; return; }
-        if (/^(摘要|说明|abstract)/i.test(key)) { if (val) f.desc.push(val); return; }
+        if (/^(介绍|摘要|说明|abstract|intro|overview)/i.test(key)) { if (val) f.desc.push(val); return; }
       }
       f.desc.push(line.trim());
     });
+    if (!f.paper) f.paper = f.page || f.pdf;
     return f;
   }
 
@@ -134,6 +138,17 @@
     // 允许相对路径，如 assets/uploads/x.pdf
     if (/^[\w./-]+\.(pdf|png|jpe?g|gif|svg|html?)$/i.test(s) || s.charAt(0) === "/") return s;
     return "";
+  }
+
+  function paperButtons(f) {
+    var btns = [];
+    var paper = linkHref(f.paper);
+    var code = linkHref(f.code);
+    var video = linkHref(f.video);
+    if (paper) btns.push('<a class="pbtn" href="' + esc(paper) + '" target="_blank" rel="noopener">Paper</a>');
+    if (code) btns.push('<a class="pbtn" href="' + esc(code) + '" target="_blank" rel="noopener">Code</a>');
+    if (video) btns.push('<a class="pbtn" href="' + esc(video) + '" target="_blank" rel="noopener">Video</a>');
+    return btns.length ? '<div class="paper-buttons">' + btns.join("") + "</div>" : "";
   }
 
   function renderPapers(el, posts) {
@@ -162,30 +177,47 @@
       var rows = list.map(function (it) {
         var f = it.f;
         var p = it.p;
-        var pageHref = linkHref(f.page);
-        var pdfHref = linkHref(f.pdf);
-        var titleHref = pageHref || pdfHref;
-        var title = titleHref
-          ? '<a href="' + esc(titleHref) + '" target="_blank" rel="noopener">' + esc(p.title) + "</a>"
+        var detail = p.number ? "paper.html?n=" + encodeURIComponent(p.number) : linkHref(f.paper);
+        var title = detail
+          ? '<a href="' + esc(detail) + '">' + esc(p.title) + "</a>"
           : esc(p.title);
-
-        var links = [];
-        if (pageHref) links.push('<a href="' + esc(pageHref) + '" target="_blank" rel="noopener">出版页面</a>');
-        if (pdfHref) links.push('<a href="' + esc(pdfHref) + '" target="_blank" rel="noopener">PDF</a>');
-        links.push('<a href="' + esc(p.url) + '" target="_blank" rel="noopener">编辑</a>');
 
         return '<article class="paper">' +
           '<h3 class="paper-title">' + title + "</h3>" +
           (f.authors ? '<p class="paper-authors">' + esc(f.authors) + "</p>" : "") +
           '<p class="paper-venue">' + esc(f.venue || "论文") +
           (f.status ? '<span class="paper-status">' + esc(f.status) + "</span>" : "") + "</p>" +
-          '<p class="paper-links">' + links.join("") + "</p>" +
+          paperButtons(f) +
           "</article>";
       }).join("");
 
       return '<div class="papers-year"><span class="year">' + esc(y) +
         '</span><span class="count">' + list.length + ' 篇</span></div>' + rows;
     }).join("");
+  }
+
+  // 论文详情页（图文介绍，支持 GIF）
+  function renderPaperDetail(el, posts, number) {
+    var found = null;
+    posts.forEach(function (p) {
+      if (String(p.number) === String(number)) found = p;
+    });
+    if (!found) {
+      el.innerHTML = '<div class="feed-empty">没有找到这篇论文，可能已被删除。' +
+        '<br /><a href="publications.html">← 返回论文与成果</a></div>';
+      return;
+    }
+    var f = parsePaper(found);
+    var bodyHtml = f.desc.length ? renderBody(f.desc.join("\n")) : "";
+    el.innerHTML =
+      '<p class="detail-back"><a href="publications.html">← 返回论文与成果</a></p>' +
+      '<h1 class="detail-title">' + esc(found.title) + "</h1>" +
+      (f.authors ? '<p class="detail-authors">' + esc(f.authors) + "</p>" : "") +
+      '<p class="detail-venue">' + esc(f.venue || "论文") +
+      (f.status ? '<span class="paper-status">' + esc(f.status) + "</span>" : "") + "</p>" +
+      paperButtons(f) +
+      (bodyHtml ? '<div class="detail-body">' + bodyHtml + "</div>" : "") +
+      '<p class="detail-edit"><a href="' + esc(found.url) + '" target="_blank" rel="noopener">在 GitHub 编辑此论文 ↗</a></p>';
   }
 
   // 研究成果：类似公众号文章（标题 + 图片 + 正文）
@@ -282,7 +314,7 @@
       if (e.key === "Escape") box.classList.remove("open");
     });
     document.addEventListener("click", function (e) {
-      var img = e.target && e.target.closest ? e.target.closest(".post-body img, .result-body img") : null;
+      var img = e.target && e.target.closest ? e.target.closest(".post-body img, .result-body img, .detail-body img") : null;
       if (!img) return;
       e.preventDefault();
       box.querySelector("img").src = img.currentSrc || img.src;
@@ -293,6 +325,7 @@
   function normalize(o) {
     var p = parseTitle(o.title || "");
     return {
+      number: o.number,
       title: p.title || o.title || "",
       group: p.group,
       body: o.body || "",
@@ -316,9 +349,11 @@
     var papers = Array.prototype.slice.call(document.querySelectorAll("[data-papers]"));
     var results = Array.prototype.slice.call(document.querySelectorAll("[data-results]"));
     var manages = Array.prototype.slice.call(document.querySelectorAll("[data-manage]"));
+    var details = Array.prototype.slice.call(document.querySelectorAll("[data-paper-detail]"));
+    var n = new URLSearchParams(location.search).get("n");
     setupPublish();
     setupLightbox();
-    if (!feeds.length && !papers.length && !results.length && !manages.length) return;
+    if (!feeds.length && !papers.length && !results.length && !manages.length && !details.length) return;
 
     try {
       var posts;
@@ -331,6 +366,7 @@
           .filter(function (i) { return !i.pull_request && MEMBER[i.author_association]; })
           .map(function (i) {
             return normalize({
+              number: i.number,
               title: i.title,
               body: i.body,
               created_at: i.created_at,
@@ -345,11 +381,13 @@
       papers.forEach(function (c) { renderPapers(c, posts); });
       results.forEach(function (c) { renderResults(c, posts); });
       manages.forEach(function (c) { renderManage(c, posts); });
+      details.forEach(function (c) { renderPaperDetail(c, posts, n); });
     } catch (e) {
       feeds.forEach(function (c) { renderFeed(c, []); });
       papers.forEach(function (c) { renderPapers(c, []); });
       results.forEach(function (c) { renderResults(c, []); });
       manages.forEach(function (c) { renderManage(c, []); });
+      details.forEach(function (c) { renderPaperDetail(c, [], n); });
     }
   }
 

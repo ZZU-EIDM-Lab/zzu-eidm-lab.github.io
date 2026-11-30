@@ -32,6 +32,7 @@ jobs:
             const posts = issues
               .filter((i) => !i.pull_request && allowed.includes(i.author_association))
               .map((i) => ({
+                number: i.number,
                 title: i.title,
                 body: i.body || "",
                 created_at: i.created_at,

@@ -762,6 +762,66 @@ img { max-width: 100%; display: block; }
   .result-title { font-size: 20px; }
   .result-body { font-size: 15px; }
 }
+
+/* 论文：Paper / Code / Video 按钮 */
+.paper-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding-left: 22px;
+}
+.pbtn {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 15px;
+  border-radius: 999px;
+  background: #eef2f8;
+  border: 1px solid #dbe4f0;
+  color: #1e4f8a;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pbtn:hover { background: #e2e9f4; text-decoration: none; }
+.pbtn::after { content: " ↗"; font-size: 12px; }
+
+/* 论文详情页 */
+.detail-back { margin: 0 0 22px; font-size: 14px; }
+.detail-title {
+  font-size: clamp(26px, 4vw, 40px);
+  line-height: 1.25;
+  margin: 0 0 14px;
+  color: #1e3a6e;
+}
+.detail-authors {
+  color: var(--muted);
+  font-style: italic;
+  font-size: 17px;
+  margin: 0 0 10px;
+}
+.detail-venue { font-weight: 700; font-size: 17px; margin: 0 0 14px; }
+.detail-body {
+  margin-top: 28px;
+  color: #334155;
+  font-size: 16.5px;
+  line-height: 1.85;
+}
+.detail-body p { margin: 0 0 16px; }
+.detail-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  margin: 12px 0;
+  display: block;
+  cursor: zoom-in;
+}
+.detail-body h1, .detail-body h2, .detail-body h3 {
+  font-size: 20px;
+  margin: 24px 0 10px;
+}
+.detail-body ul, .detail-body ol { margin: 0 0 16px; padding-left: 24px; }
+.detail-edit { margin-top: 40px; font-size: 13.5px; }
+.detail-edit a { color: var(--muted); }
 .post-foot {
   display: flex;
   justify-content: space-between;
